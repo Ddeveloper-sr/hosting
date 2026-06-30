@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexlify • Pterodactyl Hosting</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
+        body { font-family: 'Inter', system_ui, sans-serif; }
+        .title-font { font-family: 'Space Grotesk', sans-serif; }
+        .glass { background: rgba(255,255,255,0.06); backdrop-filter: blur(20px); }
+        .console-line { animation: fadeIn 0.3s ease forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } }
+    </style>
+</head>
+<body class="bg-zinc-950 text-zinc-100 min-h-screen">
+    <div class="flex h-screen overflow-hidden">
+        <!-- Sidebar -->
+        <div class="w-72 bg-black border-r border-zinc-800 flex flex-col">
+            <div class="p-6 border-b border-zinc-800 flex items-center gap-3">
+                <div class="w-9 h-9 bg-gradient-to-br from-violet-500 to-cyan-400 rounded-2xl flex items-center justify-center">
+                    <i class="fas fa-dragon text-xl"></i>
+                </div>
+                <div>
+                    <div class="title-font text-3xl font-bold tracking-tighter">NEXLIFY</div>
+                    <div class="text-[10px] text-emerald-400 -mt-1">ENTERPRISE PTERODACTYL</div>
+                </div>
+            </div>
+            
+            <div class="flex-1 p-4 space-y-1">
+                <div class="flex items-center gap-3 px-4 py-3 rounded-2xl bg-white/10 text-white">
+                    <i class="fas fa-tachometer-alt w-5"></i>
+                    <span class="font-medium">Dashboard</span>
+                </div>
+                <div class="flex items-center gap-3 px-4 py-3 rounded-2xl hover:bg-white/5 cursor-pointer">
+                    <i class="fas fa-server w-5"></i>
+                    <span>Servers</span>
+                </div>
+                <div class="flex items-center gap-3 px-4 py-3 rounded-2xl hover:bg-white/5 cursor-pointer">
+                    <i class="fas fa-folder w-5"></i>
+                    <span>File Manager</span>
+                </div>
+                <div class="flex items-center gap-3 px-4 py-3 rounded-2xl hover:bg-white/5 cursor-pointer">
+                    <i class="fas fa-terminal w-5"></i>
+                    <span>Console</span>
+                </div>
+            </div>
+
+            <div class="p-6 border-t border-zinc-800">
+                <div class="flex items-center gap-3 bg-zinc-900 rounded-2xl p-3">
+                    <div class="w-9 h-9 bg-gradient-to-br from-purple-400 to-pink-400 rounded-full"></div>
+                    <div class="text-sm">
+                        <div>Alex Rivera</div>
+                        <div class="text-emerald-400 text-xs">Premium User</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Area -->
+        <div class="flex-1 flex flex-col">
+            <header class="h-16 bg-zinc-900 border-b border-zinc-700 px-8 flex items-center justify-between">
+                <div class="flex items-center gap-6">
+                    <h1 class="text-xl font-semibold">My Servers</h1>
+                    <span class="text-emerald-400 text-sm flex items-center gap-1.5">
+                        <span class="w-2 h-2 bg-emerald-400 rounded-full animate-pulse"></span>
+                        2 ONLINE
+                    </span>
+                </div>
+                <button onclick="createServer()" 
+                        class="px-6 py-2.5 bg-white text-black rounded-2xl font-medium flex items-center gap-2 hover:scale-105 transition">
+                    <i class="fas fa-plus"></i> New Server
+                </button>
+            </header>
+
+            <main class="flex-1 p-8 overflow-auto">
+                <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6" id="server-grid"></div>
+
+                <!-- Console -->
+                <div id="console-view" class="mt-10 hidden glass rounded-3xl border border-zinc-700 overflow-hidden">
+                    <div class="px-6 py-4 bg-black border-b border-zinc-700 flex justify-between items-center">
+                        <div class="flex items-center gap-3">
+                            <span id="console-title" class="font-semibold text-lg"></span>
+                            <span class="text-xs bg-emerald-400/20 text-emerald-400 px-4 py-1 rounded-full">LIVE</span>
+                        </div>
+                    </div>
+                    <div id="console-log" class="h-96 p-6 font-mono text-sm bg-zinc-950 overflow-auto text-emerald-200 space-y-1"></div>
+                    <form onsubmit="sendConsoleCommand(event)" class="p-4 bg-zinc-900 border-t border-zinc-700 flex gap-3">
+                        <input id="cmd-input" type="text" class="flex-1 bg-zinc-800 border border-zinc-700 rounded-2xl px-5 py-3 focus:border-cyan-400 outline-none" placeholder="Enter command...">
+                        <button type="submit" class="px-8 bg-white text-black rounded-2xl font-medium">SEND</button>
+                    </form>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        const servers = [
+            { id:1, name:"Survival Realm", game:"Minecraft 1.21", status:"online", cpu:42, mem:65, players:"23/100" },
+            { id:2, name:"PVP Factions", game:"Minecraft", status:"online", cpu:81, mem:44, players:"41/80" },
+            { id:3, name:"Valheim World", game:"Valheim", status:"offline", cpu:0, mem:0, players:"0/16" }
+        ];
+
+        function renderServers() {
+            const container = document.getElementById('server-grid');
+            container.innerHTML = '';
+            servers.forEach(s => {
+                const card = document.createElement('div');
+                card.className = `glass rounded-3xl p-6 cursor-pointer border transition hover:border-cyan-400 ${s.status === 'online' ? 'border-emerald-500/30' : 'border-zinc-700'}`;
+                card.innerHTML = `
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <div class="font-semibold text-xl">${s.name}</div>
+                            <div class="text-zinc-400">${s.game}</div>
+                        </div>
+                        <span class="text-xs uppercase tracking-widest px-3 py-1 rounded-full ${s.status==='online'?'bg-emerald-500/20 text-emerald-400':'bg-zinc-700'}">
+                            ${s.status}
+                        </span>
+                    </div>
+                    <div class="mt-8 grid grid-cols-3 gap-4 text-center text-sm">
+                        <div>
+                            <div class="text-zinc-400 text-xs">CPU</div>
+                            <div class="font-mono text-lg">${s.cpu}%</div>
+                        </div>
+                        <div>
+                            <div class="text-zinc-400 text-xs">MEM</div>
+                            <div class="font-mono text-lg">${s.mem}%</div>
+                        </div>
+                        <div>
+                            <div class="text-zinc-400 text-xs">PLAYERS</div>
+                            <div class="font-mono text-emerald-400">${s.players}</div>
+                        </div>
+                    </div>
+                `;
+                card.onclick = () => openConsole(s);
+                container.appendChild(card);
+            });
+        }
+
+        function openConsole(server) {
+            document.getElementById('console-view').classList.remove('hidden');
+            document.getElementById('console-title').textContent = server.name;
+            
+            const log = document.getElementById('console-log');
+            log.innerHTML = `
+                <div class="console-line">[INFO] Connected to server ${server.name}</div>
+                <div class="console-line text-amber-300">[INFO] 12 players online • TPS: 19.8</div>
+            `;
+        }
+
+        function sendConsoleCommand(e) {
+            e.preventDefault();
+            const input = document.getElementById('cmd-input');
+            if (!input.value) return;
+            
+            const log = document.getElementById('console-log');
+            const line = document.createElement('div');
+            line.className = 'console-line text-amber-300';
+            line.textContent = `> ${input.value}`;
+            log.appendChild(line);
+            log.scrollTop = log.scrollHeight;
+            input.value = '';
+        }
+
+        function createServer() {
+            alert("🚀 New server creation wizard would appear here (Demo)");
+        }
+
+        // Init
+        window.onload = renderServers;
+    </script>
+</body>
+</html>
